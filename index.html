@@ -823,8 +823,8 @@ function spacecraft(T,glow) {
    }
    plumes.forEach((m,i)=>{
      const j=i%12;
-     m.position.z=2.46+j*(.212+.109*boost);
-     m.material.opacity=(.36+1.21*boost)*(1-j/12)**2*(1+.18*Math.sin(t*14+j*.3));
+     m.position.z=2.46+j*(.212+.184*boost);
+     m.material.opacity=(.42+1.16*boost)*(1-j/12)**1.63*(1+.18*Math.sin(t*14+j*.3));
    });
  };
  return craft;
@@ -1032,6 +1032,8 @@ function universe(T){
  const key=lamp(0xffdeaf,3.3,5,3,-4),rim=lamp(0x85b8ff,1.35,-3,1,1);
  const scaleFill=lamp(0xffe1b5,0,2,4,6);
  const ship=add(spacecraft(T,glow));
+ const forwardAxis=V(0,0,-1),rollAxis=V(0,0,1);
+ let departureTime=0,lastStop=0,wasVisible=false,travel=1;
  // Each engine leaves a short wake in the direction actually flown. Clear
  // the history on a jump or a reversal so it can't draw across a chapter.
  const wakes=[-1,1].map(sign=>{
@@ -1805,30 +1807,34 @@ function universe(T){
  function bridge(a,b,start,end,v){
    return mix(a,b,v*v*(3-2*v))+v*(1-v)*((1-v)*start-v*end);
  }
- // Each waypoint sets position, apparent size, heading and pitch. Keep
- // the yaw unwrapped throughout the dive and round the lower turn early.
+ // Waypoints give scroll position, x, y and scale. At the joins, use the
+ // exact velocities from the orbit so the dive starts and ends tangentially.
+ function orbitJoin(t,rx,ry,r,angle,speed){
+   const c=Math.cos(angle),s=Math.sin(angle);
+   return [t,rx*c,ry*s,r,[-rx*s*speed,ry*c*speed,0]];
+ }
  const plunge=[
-   [3,-.253,-.14,.023,-.75,.34],
-   [3.17,-.156,-.282,.025,-1.13,.22],
-   [3.36,.091,-.325,.023,-1.87,-.09],
-   [3.51,.235,-.237,.021,-2.86,-.28],
-   [3.62,.19,-.144,.018,-3.88,-.24],
-   [3.74,-.019,-.074,.014,-4.39,-.15],
-   [3.83,-.194,.011,.019,-3.94,-.25],
-   [3.915,-.318,.185,.03,-3.19,-.39],
-   [4,-.263,.323,.028,-2.25,-.24],
-   [4.12,-.18,.37,.026,-2.0,-.14]
+   orbitJoin(3,.347,.205,.023,3.893,.86/.56),
+   [3.17,-.156,-.282,.025],
+   [3.36,.091,-.325,.023],
+   [3.51,.235,-.237,.021],
+   [3.62,.19,-.144,.018],
+   [3.74,-.019,-.074,.014],
+   [3.83,-.194,.011,.019],
+   [3.915,-.318,.185,.03],
+   orbitJoin(4,.417,.417,.028,2.254,-.94/.54)
  ];
- function pass(t){
+ function pass(t,points=plunge){
    let j=0;
-   while(j<plunge.length-2&&t>plunge[j+1][0])j++;
-   const a=plunge[Math.max(0,j-1)],b=plunge[j],c=plunge[j+1],d=plunge[Math.min(j+2,plunge.length-1)];
+   while(j<points.length-2&&t>points[j+1][0])j++;
+   const a=points[Math.max(0,j-1)],b=points[j],c=points[j+1],d=points[Math.min(j+2,points.length-1)];
    const width=c[0]-b[0],v=clamp((t-b[0])/width);
    function sample(i){
-     const m=width*(c[i]-a[i])/(c[0]-a[0]),n=width*(d[i]-b[i])/(d[0]-b[0]);
+     const m=width*(b[4]?b[4][i-1]:(c[i]-a[i])/(c[0]-a[0]));
+     const n=width*(c[4]?c[4][i-1]:(d[i]-b[i])/(d[0]-b[0]));
      return bridge(b[i],c[i],m,n,v);
    }
-   return [sample(1),sample(2),sample(3),sample(4),sample(5)];
+   return [sample(1),sample(2),sample(3)];
  }
  function shipRoute(t){
    if(t>=3&&t<4)return pass(t);
@@ -1856,11 +1862,7 @@ function universe(T){
    const ry=mix(mix(first?.34:.417,first?.316:.36,first?enter:smooth(4.28,4.54,t)),first?.205:.343,leave);
    const scale=mix(mix(first?.027:.028,.024+.006*Math.sin(angle),enter),first?.023:.029,leave)
       -(first?.009:.002)*Math.sin(PI*enter);
-   // Steer around the vertical world axis. The wings stay level even
-   // when a projected arc runs straight up or down the display.
-   const heading=(first?PI:0)-angle-(first?1.736*(1-enter):.222*leave);
-   const pitch=mix(mix(first?.46:-.24,-sign*.406*Math.cos(angle),enter),first?.34:.43,leave);
-   return [rx*Math.cos(angle),ry*Math.sin(angle),scale,heading,pitch];
+   return [rx*Math.cos(angle),ry*Math.sin(angle),scale];
  }
  const dragHint=$('#dragHint');
  let discovered=false,priorVision=-1;
@@ -1958,7 +1960,7 @@ function universe(T){
   const u=sky.material.uniforms;
   u.pan.value.set(.008*px+.018*Math.sin(p*.68),-.009*py-.016*p+.179*vision);u.dim.value=.93-.47*step(.2,1.4)+full*.49+.39*vision;
   const g=glitter.material.uniforms;g.shift.value.set(px*.04+.08*Math.sin(p*.6),-py*.04+.12*Math.sin(p*.4));g.tick.value=time;
-  const ax=compact?.72:.69,ay=(compact?.606:.569)+py*.008;
+  const ax=compact?.72:.69,ay=(compact?.625:.60)+py*.008;
   let ex=mix(cx,ax,intro),ey=mix(cy,ay,intro);
   const er=mix(.256*unit,Math.max(1.06,aspect*1.02),intro);
   const dist=10+intro*24;
@@ -2301,42 +2303,66 @@ function universe(T){
 
   labelSystem((p>1.84&&p<2.17)||(p>4.91&&p<5.17),geo);
   if(on&&tone)tone.frequency.setTargetAtTime(320+185*orbitView+300*vista+90*transit,audio.currentTime,.22);
-  // Flight plan in screen-height units. Each stop specifies the bank and heading,
-  // as well as how large the vehicle should look during the fly-by.
+  // Keep the first departure independent of load speed. Scrolling early
+  // carries the ship through the climb instead of restarting it.
+  if(root.classList.contains('ready')&&!flight.paused)departureTime+=dt;
+  const climb=flight.paused?1:smooth(.32,4.65,departureTime);
+  const liftOff=1-(1-climb)*(1-step(0,.43));
+  const thrust=(1-step(.055,.62))*(.22+.74*Math.sin(PI*Math.sqrt(liftOff)));
   const landing=step(13,14),inbound=step(0,1);
   const ignition=step(14.008,14.122)*(1-step(14.3,14.45));
   const launch=step(14.105,14.455);
-  const leave=launch*(.42+.58*launch);
-  const routeX=track([0,-.216,-.195,-.254,-.247,-.214,.237,1,1,1,1,1,-.72,-.138,0,.31]);
-  const routeY=track([0,.26,.31,-.132,.333,.29,.25,-.36,0,0,0,0,.329,.267,0,-.35]);
-  const shipArc=transit*(p<1?.045:p>=2&&p<4?-.077:p>12?-.112:.018);
-  let shipX=mix(.47+.046*Math.sin(time*.15)+px*.038,
-    cx+(routeX+shipArc+.014*Math.sin(time*.24))*unit/aspect,inbound);
-  let shipY=mix(.677+py*.033+.019*Math.cos(time*.32),
-    cy+(routeY+.017*Math.cos(time*.39)+.043*transit)*unit,inbound);
-  const flyBy=step(.83,1)*(1-step(6,6.19));
-  let course;
-  if(flyBy>0){
-    if(!flight.paused){
-      const index=p<3.5?0:1,offset=Math.abs(p-(index?5:2));
-      const elapsed=dt*(1-smooth(.095,.215,offset));
-      laps[index]+=(index?-1:1)*elapsed*.247;
-    }
-    course=shipRoute(Math.min(6,Math.max(1,p)));
-    const bob=.007*Math.sin(time*.8);
-    shipX=mix(shipX,cx+(course[0]+.008*Math.cos(time*.55))*unit/aspect,flyBy);
-    shipY=mix(shipY,cy+(course[1]+bob)*unit,flyBy);
-  }
-  const screenX=mix(mix(shipX,.44+.058*Math.sin(time*.17)+.046*px,landing),
-    xLimb,leave)+.069*Math.sin(PI*launch)/aspect;
-  const screenY=mix(mix(shipY,.538+.036*py+.026*Math.sin(time*.32),landing),
-    1-yLimb-.006,leave)-.071*Math.sin(PI*launch);
   const arrive=step(12.29,12.92);
   const present=(1-step(6.37,6.88)+arrive)*(1-launch)**1.37;
-  const craft=track([.055,.027,.023,.022,.025,.023,.029,.021,0,0,0,0,.019,.029,.064,.019]);
   const shot=1-inbound+landing;
-  const apparent=present*mix(craft*mix(unit,mag+(compact?.152:0),shot)+.005*transit*unit,
-    (course?course[2]:0)*unit,flyBy);
+  const orbitIndex=p<3.5?0:1,offset=Math.abs(p-(orbitIndex?5:2));
+  if(!flight.paused)laps[orbitIndex]+=(orbitIndex?-1:1)*dt*(1-smooth(.095,.215,offset))*.247;
+
+  // Use one continuous projected path for both placement and steering.
+  const orbitPoint=t=>{
+    const [x,y,r]=shipRoute(t);
+    return [t,cx+x*unit/aspect,cy+y*unit,r*unit];
+  };
+  const joinPoint=(t,direction)=>{
+    const edge=orbitPoint(t),dt=.0001*direction,next=orbitPoint(t+dt);
+    edge.push([1,2,3].map(i=>(next[i]-edge[i])/dt));
+    return edge;
+  };
+  let leg;
+  if(p<1.12){
+    const x=mix(compact?.361:.305,compact?.465:.448,liftOff);
+    const y=mix(compact?.751:.743,compact?.553:.542,liftOff);
+    const s=(mag+(compact?.152:0))*mix(.061,.043,liftOff);
+    const entry=joinPoint(1,1);
+    leg=[[0,x,y,s],
+      [.31,compact?.716:.682,compact?.267:.375,.029*unit],
+      [.52,compact?.839:.888,compact?.29:.481,.018*unit],
+      [.73,compact?.693:.84,compact?.374:.751,.022*unit],
+      [.895,entry[1]+.077*unit/aspect,entry[2]+.035*unit,.027*unit],
+      entry];
+  }else if(p>5.88&&p<7){
+    leg=[joinPoint(6,-1),
+      [6.32,cx+.337*unit/aspect,cy+.074*unit,.026*unit],
+      [6.88,cx+.43*unit/aspect,cy-.43*unit,.012*unit]];
+  }else if(p>12){
+    const r=mag+(compact?.152:0);
+    leg=[[12.29,compact?.045:.486,compact?.32:.84,.015*unit],
+      [12.68,compact?.186:.556,compact?.188:.654,.022*unit],
+      [13,compact?.38:.642,compact?.286:.767,.029*unit],
+      [13.36,compact?.627:.62,compact?.319:.815,.039*unit],
+      [13.68,compact?.514:.459,compact?.56:.712,.05*r],
+      [13.86,compact?.392:.414,compact?.591:.61,.06*r],
+      [14,.44,.538,.064*r],
+      [14.105,.49,.49,.062*r],
+      [14.26,.576,.509,.042*r],
+      [14.455,.5,.718,.015*r]];
+  }
+  function routeAt(t){
+    if(t>=1&&t<=6)return orbitPoint(t).slice(1);
+    return leg?pass(t,leg):[cx,cy,0];
+  }
+  const [screenX,screenY,scaleAtPoint]=routeAt(p);
+  const apparent=present*scaleAtPoint;
   // Keep the hull and exhaust entirely on the camera side of the nearest
   // occupied bounding sphere. Recompute the limit as each model grows or moves.
   let depth=mix(4.6-1.21*transit,2.91,shot);
@@ -2361,24 +2387,41 @@ function universe(T){
   }
   place(ship,screenX,screenY,Math.max(.26,depth));
   size(ship,k*-ship.position.z*apparent);
-  const yaw=track([-.62,-.86,-.36,-.68,-1.17,-.68,-1.04,-.5,0,0,0,0,-1.2,-.74,-.62,-.43]);
-  const bank=track([-.19,-.33,.12,.37,-.28,.11,-.35,.23,0,0,0,0,.3,-.24,-.19,.05]);
-  const steer=step(14.05,14.31);
-  const parallax=1-step(.4,1)+step(12,13);
-  const previousHeading=ship.quaternion.clone();
-  ship.rotation.set(mix(.43+parallax*py*.18+.08*Math.cos(time*.34)+transit*.22,-.17,steer),
-    mix(yaw+parallax*px*.26+.126*Math.sin(time*.22),.18,steer),
-    mix(bank+.1*Math.sin(time*.39)+.37*Math.sin(p*PI),.24,steer),'YXZ');
-  if(flyBy>0){
-    const roll=.17*Math.sin(course[3])+.046*Math.sin(time*.59)-.12*Math.sin(p*PI);
-    const aim=new T.Quaternion().setFromEuler(new T.Euler(course[4],course[3],roll,'YXZ'));
-    ship.quaternion.slerp(aim,flyBy);
-    // Dampen wheel and trackpad jumps without reversing at a quaternion seam.
-    if(!flight.paused)ship.quaternion.slerp(previousHeading,Math.exp(-dt*12)*flyBy);
+  // The nose points down local -Z. Add a component along the camera ray
+  // to give the flight depth without changing the projected bearing.
+  if(ship.visible){
+    const span=.026;
+    const tangent=(t)=>{
+      const a=routeAt(t-span),b=routeAt(t+span);
+      return V((b[0]-a[0])*aspect,a[1]-b[1],0).normalize();
+    };
+    const delta=p-lastStop;
+    const jumpCut=Math.abs(delta)>.42||!wasVisible||flight.paused;
+    if(jumpCut||p===0)travel=1;
+    else if(Math.abs(delta)>.00008)travel=Math.sign(delta);
+    else if(offset<.2)travel=1;
+    // Anticipate the next few frames without turning early on a fast jump.
+    const look=p+Math.max(-.017,Math.min(.017,delta*.035/Math.max(dt,.008)));
+    const here=tangent(look),behind=tangent(look-span),ahead=tangent(look+span);
+    if(p<.24&&liftOff<1){
+      const ascent=V((compact?.104:.143)*aspect,compact?.198:.201,0).normalize();
+      here.lerp(ascent,(1-step(.01,.24))*(1-smooth(.55,1,liftOff))).normalize();
+    }
+    const bend=behind.cross(ahead).z;
+    const bank=travel*(.49*Math.tanh(bend*2.6)-.26*(1-step(.015,.32))-.14*landing);
+    const bearing=here.multiplyScalar(travel*mix(1.48,.93,shot)).add(ray).normalize();
+    const aim=new T.Quaternion().setFromUnitVectors(forwardAxis,bearing);
+    aim.multiply(new T.Quaternion().setFromAxisAngle(rollAxis,bank));
+    if(jumpCut)ship.quaternion.copy(aim);
+    else {
+      // Bound the turn rate when a reader reverses a wheel or trackpad.
+      const angle=ship.quaternion.angleTo(aim);
+      ship.quaternion.rotateTowards(aim,Math.min(8*dt,angle*(1-Math.exp(-dt*19))));
+    }
   }
-  ship.pulse(time,ignition+.48*step(3.76,3.856)*(1-step(3.91,4.06)));
-
-  traceEngines(flyBy,unit);
+  lastStop=p;wasVisible=ship.visible;
+  ship.pulse(time,thrust+ignition+.48*step(3.76,3.856)*(1-step(3.91,4.06)));
+  traceEngines(present*(travel>0?1:0),unit);
   renderer.render(scene,camera);
   if(day.image&&cloud.image&&night.image&&stars.image)root.classList.add('ready');
  }
