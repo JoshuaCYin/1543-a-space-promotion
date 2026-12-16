@@ -333,24 +333,24 @@ const essay = `
 There is a narrative that has found a stable orbit in our cosmos, turning up in places like newspapers and college courses, and expounded by writers such as Sigmund Freud (Danielson 50, 51). It claims that Copernicus's heliocentric model, by moving humanity away from the center of the universe, stripped us of the honor and importance that Ptolemy's geocentric model had privileged us with (Danielson 50). However, this is a myth. To see why, take a trip through space and time, and see some of the evidence.
 
 ## The Pre-Copernicus Universe
-Prior to Copernicus, the dominant view was that the Earth was at the literal center of the cosmos, and all the other celestial bodies circled around it (Danielson 51): the Moon, Mercury, Venus, the Sun, Mars, Jupiter, Saturn, then the fixed stars, in that order (Fontenelle 16). Ptolemy is often credited as the main proponent of this theory. Aristotle offered an explanation, saying Earth sits at the center because heavy things collect at the center of the cosmos, and earth is the heaviest element of all (Danielson 52-53).
+Prior to Copernicus, the dominant view was that the Earth was at the literal center of the cosmos, and all the other celestial bodies circled around it (Danielson 51): the Moon, Mercury, Venus, the Sun, Mars, Jupiter, Saturn, then the fixed stars, in that order (Fontenelle 16). Ptolemy is often credited as the main proponent of this theory, and Aristotle offered an explanation of why Earth is at the center. He explained that it sits there because heavy things collect at the center of the cosmos, and earth is the heaviest element of all (Danielson 52-53).
 
 ## The Real Medieval Perspective
-Medieval scholars and philosophers such as Moses Maimonides and Thomas Aquinas largely believed that the center of the universe was actually the lowest place, far from honorable (Danielson 53). Later, Giovanni Pico, in his “Oration on the Dignity of Man,” described the earth as being in the “excrementary and filthy parts of the lower world” (Danielson 53; Pico 224). Thus, if leaving the center meant leaving the lowest place, then Copernicus’ model wasn’t a demotion (Danielson 55).
+Medieval scholars and philosophers such as Moses Maimonides and Thomas Aquinas largely believed that the center of the universe was actually the lowest place, far from honorable (Danielson 53). Later, Giovanni Pico, in his “Oration on the Dignity of Man,” described the earth as being in the “excrementary and filthy parts of the lower world” (Danielson 53; Pico 224).
 ---
 In Dante’s *Inferno* (early 1300s), the lowest pit of Hell is at the center of the Earth and of the entire universe (Danielson 53). This likely followed from the belief that the center was the least honorable place (Danielson 53).
 
 ## Copernicus and Galileo
-Supporters of Copernicus’s system saw Earth’s move as a positive advancement, not a demotion. In this heliocentric model, Earth was “promoted to the status of a ‘star’ that ‘moves among the planets as one of them’” (Danielson 54-55). In 1610, Galileo argued that the Earth is “not the sump where the universe’s filth and ephemera collect” (Danielson 55).
+Supporters of Copernicus’s system saw Earth’s move as a positive advancement, not a demotion, since it was an exodus from a place of dishonor. In Copernicus's heliocentric model, Earth was “promoted to the status of a ‘star’ that ‘moves among the planets as one of them’” (Danielson 54-55). In 1610, Galileo celebrated that the Earth is finally “not the sump where the universe’s filth and ephemera collect” (Danielson 55).
 ---
 However, putting the sun at the center seemingly demoted it instead. Attempting to avoid this objection, Copernicus called the center a throne for the Sun, making it a place of honor (Danielson 54). As a result, later readers interpreted Earth’s move away from that throne as a loss, helping create the myth (Danielson 55-56).
 
-## Spread and nuance
+## Spread & Nuance
 In *Galileo Goes to Jail and Other Myths about Science and Religion*, Dennis R. Danielson, the author of one of the book’s chapters on this Copernicus myth, argues that later writers saw Earth’s move as a humbling: a pleasing demotion (Danielson 57). Importantly, he uses Bernard le Bovier de Fontenelle’s *Conversations on the Plurality of Worlds* (1686) briefly, claiming it was the most influential source for the myth (Danielson 57). However, there is more nuance to Fontenelle than Danielson lets on.
 ---
-When taken with more context, Fontenelle’s full scene shows that, in his telling, the myth was actually an accusation that earlier thinkers put Earth at the center out of vanity, like people fighting for the best position at a ball. The accusation unfolds from the conversation between the two characters in the book: the narrator and a Countess.
+To see what Danielson leaves out, it helps to look at who is speaking. In a conversation with a Countess, Fontenelle’s narrator accuses earlier thinkers of putting Earth at the center out of vanity.
 ---
-The narrator praises Copernicus for wanting “to abate the Vanity of Mankind” (Fontenelle 22). The Countess retorts, “Do you believe you have humbled me, in telling me the Earth goes round the Sun? For my part I don’t think my self the worse for it” (Fontenelle 22). At this, the narrator holds his position, comparing the old philosophers’ wish to be at the center to a lady wanting the best place at a ball (Fontenelle 22-23). The Countess calls his claim “a Calumny… you have invented against Mankind,” and he can only answer, “I know not” (Fontenelle 23).
+The narrator praises Copernicus for wanting “to abate the Vanity of Mankind” (Fontenelle 22). The Countess retorts, “Do you believe you have humbled me, in telling me the Earth goes round the Sun? For my part I don’t think my self the worse for it” (Fontenelle 22). At this, the narrator holds his position, comparing the old philosophers’ wish to be at the center to a lady wanting the best place at a ball (Fontenelle 22-23). The Countess calls his claim “a Calumny… you have invented against Mankind,” and he can only answer, “I know not” (Fontenelle 23). So the very book Danielson credits with spreading the myth also gives us an objection to it. The Countess accepts that Earth goes around the Sun without accepting that this makes her worth any less.
 
 ## Human Worth
 Our myth assumes that human worth came from being at the center of the cosmos. So before Copernicus, where did people actually think our value came from?
@@ -541,9 +541,6 @@ function plan(now){
  drift=extra+Math.min(innerHeight*.052,space*.66);
  if(playhead===9)drift=Math.max(0,toY-fromY-.73*innerHeight);
  crossing=(first?4.6:playhead===9?5.7:4.1)*remain;
- // Keep all dialogue and transition cues at the same fraction of a stop.
- const baseline=1.5;
- hold/=baseline;crossing/=baseline;
  started=now;
 }
 function autoTick(now){
@@ -1338,7 +1335,28 @@ function universe(T){
  frozen.position.z=-.808;
 
  // Each leaf curves at the gutter and bends towards its outside edge.
- const book=group(),leaves=[],facsimiles=[];
+ const book=group(),leaves=[],facsimiles=[],sheets=[];
+ // A gilt orrery on the outside of the front board, visible during the opening.
+ const tooling=document.createElement('canvas');
+ tooling.width=512;tooling.height=800;
+ const foil=tooling.getContext('2d');
+ foil.strokeStyle=foil.fillStyle='#efbd69';
+ for(const inset of [24,34]){
+   foil.lineWidth=inset===24?6:3;
+   foil.strokeRect(inset,inset,512-2*inset,800-2*inset);
+ }
+ foil.translate(256,400);foil.lineWidth=3.5;
+ for(let i=1;i<=6;i++){
+   const r=29*i;
+   foil.beginPath();foil.arc(0,0,r,0,TAU);foil.stroke();
+   foil.beginPath();foil.arc(r*Math.cos(i*2.4),r*Math.sin(i*2.4),4+i*.76,0,TAU);foil.fill();
+ }
+ foil.beginPath();foil.arc(0,0,15,0,TAU);foil.fill();
+ const stamp=new T.CanvasTexture(tooling);
+ stamp.colorSpace=T.SRGBColorSpace;stamp.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);
+ const inlay=mesh(new T.PlaneGeometry(.99,1.54),basic(0xffffff,{map:stamp,transparent:true,depthWrite:false}),book);
+ inlay.rotation.y=PI;
+ inlay.position.set(-.495,0,-.184);
  const leather=new T.MeshStandardMaterial({color:0x5d2014,roughness:.76});
  const brass=new T.MeshStandardMaterial({color:0xecac5c,metalness:.55,roughness:.33});
  const binding=mesh(new T.CylinderGeometry(.095,.095,1.53,24),leather,book);
@@ -1351,6 +1369,7 @@ function universe(T){
    const leaf=add(new T.Group(),book);leaves.push(leaf);leaf.position.x=sign*.009;
    const cover=mesh(new T.BoxGeometry(.99,1.54,.055),leather,leaf);
    cover.position.set(.495*sign,0,-.155);
+   if(sign<0)leaf.add(inlay);
    const border=mesh(new T.BoxGeometry(.975,1.525,.012),brass,leaf);
    border.position.set(.49*sign,0,-.123);
    const pages=mesh(new T.BoxGeometry(.932,1.45,.119),new T.MeshStandardMaterial({color:0xc68f4e}),leaf);
@@ -1364,6 +1383,7 @@ function universe(T){
      }
      geo.computeVertexNormals();
      const page=mesh(geo,new T.MeshStandardMaterial({color:layer===7?0xffdfa4:layer%2?0xdeb776:0x976134,side:T.DoubleSide}),leaf);
+     sheets.push({page,layer,sign});
      if(layer===7){
        const ink=texture((sign===-1?'22':'23')+'.jpg');
        ink.wrapS=T.ClampToEdgeWrapping;
@@ -1423,7 +1443,7 @@ function universe(T){
          +.016*sin(47.*v.x-91.*v.y)+.013*cos(167.*v.y+66.*v.x);
  }`;
  book.traverse(m=>{
-   if(!m.isMesh)return;
+   if(!m.isMesh||m===inlay)return;
    (facsimiles.includes(m)?paperMeshes:shells).push(m);
    const material=m.material;
    material.onBeforeCompile=program=>{
@@ -1938,7 +1958,7 @@ function universe(T){
   jump.visible=transit>.02&&!flight.paused&&(p<2.65||p>4.18&&p<6.1||p>12.87);
   const base=10*k*unit;
   const geo=p<4.19;
-  const focus=step(5.1,6),openBook=step(6.03,6.89);
+  const focus=step(5.1,6),openBook=step(6.03,6.78);
   const retreat=step(1,2),returning=step(4.17,5);
   const orbitView=geo?retreat*(1-step(2,2.96)):returning*(1-step(6,6.85));
   // The camera backs out of the central planet into an inclined plane.
@@ -2077,13 +2097,28 @@ function universe(T){
   const dance=step(7.26,7.99)*(1-step(9.34,9.56));
   const read=step(7.02,7.95);
   const turn=step(9.39,9.995);
-  place(book,cx+(openBook-1)*.64*unit/aspect,cy-unit*.122*read+.98*(1-openBook),10);
-  size(book,p>6&&p<9.999?base*(.293+.017*read):0);
-  book.rotation.set(-.55+.44*read+.12*py+drag.y*(1-.68*read),
-    .32-.509*read+.18*px+drag.x*(.45-.31*read),-.112+.14*read+.022*Math.sin(.53*time));
+  // Bring the closed volume into view before unfolding it around the spine.
+  const unfold=step(6.49,6.99),fold=1-unfold;
+  place(book,cx+((openBook-1)*.42-.101*fold)*unit/aspect,
+    cy-unit*.122*read+(compact?.31:.93)*(1-openBook),10);
+  size(book,p>6&&p<9.999?base*(.293+.017*read)*(.72+.28*openBook):0);
+  book.rotation.set(-.55+.36*fold+.44*read+.12*py+drag.y*(1-.68*read),
+    .32+.92*fold-.509*read+.18*px+drag.x*(.45-.31*read),-.112-.11*fold+.14*read+.022*Math.sin(.53*time));
+  inlay.visible=fold>0;
   bookLight.material.opacity=(1-turn)*.46;
   dust.material.opacity=(1-turn)*.74;
-  leaves.forEach((leaf,j)=>leaf.rotation.y=(j?1:-1)*(-.35*(1-read)));
+  // Flatten the paper while closed and let the outer sheets lift last.
+  const hinge=mix(.35*(1-read),PI/2-.014,fold);
+  const curl=.045+.955*unfold*unfold;
+  const gutter=Math.max(.009,.044*curl*Math.sin(hinge));
+  leaves.forEach((leaf,j)=>{
+    leaf.position.x=(j?1:-1)*gutter;
+    leaf.rotation.y=(j?-1:1)*hinge;
+  });
+  for(const {page,layer,sign} of sheets){
+    page.scale.z=curl;
+    page.rotation.y=-sign*layer*.013*Math.sin(PI*unfold);
+  }
   for(const page of facsimiles){
     page.material.uniforms.read.value=read;
     page.material.uniforms.voice.value=reply;
