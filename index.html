@@ -197,12 +197,19 @@ ol{columns:2}
 @media(max-height:650px){.menuhead{margin-bottom:1vh}#links button{padding:1.1vh 0}}
 #pause[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
 #pause[aria-pressed=false] path{fill:currentColor;stroke-width:.8}
-.line{cursor:pointer;transition:color .3s,background-color .3s;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
-.line:is(:focus-visible,:hover,.spoken){color:#ffe0a8;background:#c89c4329}
-.line:nth-of-type(2).spoken,.line:nth-of-type(3).spoken{color:#ffc8bd;background:#ee736b21}
+#view-9.frame{padding-block:32svh 36svh}
+#view-9 p+p{margin-top:.95em}
+#view-9 p:last-child{margin-top:1.4em;padding-top:1.25em;position:relative}
+#view-9 p:last-child:before{content:"";position:absolute;top:0;left:0;width:5em;height:1px;background:linear-gradient(90deg,var(--gold),transparent)}
+@media(max-aspect-ratio:1/1),(max-width:760px){
+ #view-9.frame{padding-block:48svh 20svh}
+}
+.line{cursor:pointer;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.line:is(:focus-visible,:hover){text-decoration:underline;text-underline-offset:.18em}
+.line.spoken{color:#ffe0a8;background:#c89c4329}
+.line.spoken[data-voice=countess]{color:#b2f2fc;background:#68def21f}
 #speech{position:fixed;pointer-events:none;z-index:2;left:72%;top:30%;width:max-content;max-width:min(34vw,465px);transform:translate(-50%,-100%);text-align:center;font:italic clamp(21px,1.92vw,32px)/1.09 Display,serif;color:#ffe4ae;text-shadow:0 1px 7px #000,0 1px 19px #000;background:#040914ea;border:1px solid #c9a77685;border-radius:12px;padding:12px 20px;text-wrap:balance}
 #speech:after{content:'';position:absolute;bottom:-9px;left:var(--tip,40%);width:15px;height:15px;transform:rotate(45deg);background:#040914;border-right:1px solid #c9a776aa;border-bottom:1px solid #c9a776aa}
-#speech[data-voice=countess]{border-color:#e19c8ea1;color:#ffcec1}
 #speech.long{font-size:clamp(18px,min(1.74vw,2.95vh),28px)}
 #inspect.disc,#inspect.choice{touch-action:none}
 @media(max-aspect-ratio:1/1),(max-width:760px){
@@ -220,7 +227,8 @@ ol{columns:2}
 #speed option{background:#080e19}
 #speech[hidden]{display:none}
 #speech[data-voice=countess]{border-color:#8ee3eaad;color:#b2f2fc}
-.line.spoken:nth-of-type(2),.line.spoken:nth-of-type(3){color:#b2f2fc;background:#68def21f}
+#speech[data-voice=countess]:after{border-color:#8ee3eaad}
+#speech.below:after{bottom:auto;top:-6px;transform:rotate(225deg)}
 @media(max-width:590px){
  #foot{gap:11px}
  #speed{width:63px;margin-left:-4px;padding-right:16px;font-size:12px;background-position:right 7px center}
@@ -344,7 +352,17 @@ In *Galileo Goes to Jail and Other Myths about Science and Religion*, Dennis R. 
 ---
 To see what Danielson leaves out, it helps to look at who is speaking. In a conversation with a Countess, Fontenelle’s narrator accuses earlier thinkers of putting Earth at the center out of vanity.
 ---
-The narrator praises Copernicus for wanting “to abate the Vanity of Mankind” (Fontenelle 22). The Countess retorts, “Do you believe you have humbled me, in telling me the Earth goes round the Sun? For my part I don’t think my self the worse for it” (Fontenelle 22). At this, the narrator holds his position, comparing the old philosophers’ wish to be at the center to a lady wanting the best place at a ball (Fontenelle 22-23). The Countess calls his claim “a Calumny… you have invented against Mankind,” and asks, “why did they receive this System if it was so Erroneous?” He can only answer, “I know not,” and changes the subject (Fontenelle 23). So the very book Danielson credits with spreading the myth also gives us an objection to it. The Countess accepts that Earth goes around the Sun without accepting that this makes her worth any less.
+The narrator praises Copernicus for wanting “to abate the Vanity of Mankind” (Fontenelle 22).
+
+The Countess retorts, “Do you believe you have humbled me, in telling me the Earth goes round the Sun? For my part I don’t think my self the worse for it” (Fontenelle 22).
+
+At this, the narrator holds his position, comparing the old philosophers’ wish to be at the center to a lady wanting the best place at a ball (Fontenelle 22-23).
+
+The Countess calls his claim “a Calumny… you have invented against Mankind,” and asks, “why did they receive this System if it was so Erroneous?”
+
+He can only answer, “I know not,” and changes the subject (Fontenelle 23).
+
+So the very book Danielson credits with spreading the myth also gives us an objection to it. The Countess accepts that Earth goes around the Sun without accepting that this makes her worth any less.
 
 ## Human Worth
 Our myth assumes that human worth came from being at the center of the cosmos. So before Copernicus, where did people actually think our value came from?
@@ -454,6 +472,13 @@ function step(direction){
  if(direction>0&&flight.p>=last){
    window.scrollBy({top:innerHeight*.7,behavior:flight.paused?'instant':'smooth'});return;
  }
+ if(scrollY>=positions[8]-1&&scrollY<=positions[10]+1){
+   const stops=[positions[8],...cues.map(c=>c.y),positions[10]];
+   const next=direction>0?stops.find(y=>y>scrollY+6):stops.findLast(y=>y<scrollY-6);
+   if(next!=null){
+     window.scrollTo({top:next,behavior:flight.paused?'instant':'smooth'});return;
+   }
+ }
  const dest=direction>0?positions.find(p=>p>scrollY+6):positions.findLast(p=>p<scrollY-6);
  if(dest==null)return;
  const delta=dest-scrollY;
@@ -499,6 +524,7 @@ function shipLead(p){
  const x=Math.min(1,Math.abs(p-leg.anchor)/.8);
  return leg.distance*(1-x*x*(3-2*x));
 }
+const dialogueLead=.196,dialogueExit=.96;
 const playButton=$('#pause'),speedControl=$('#speed');
 let rate=Number(speedControl.value);
 speedControl.onchange=()=>{
@@ -525,7 +551,7 @@ function stopTour(remember=false){
 function plan(now,part=null){
  fromY=scrollY;
  // Begin reading the exchange as the first quote enters the viewport.
- const lead=innerHeight*.196;
+ const lead=innerHeight*dialogueLead;
  playhead=Math.max(0,positions.findLastIndex((y,i)=>y-(i===9?lead:0)<=fromY+1));
  if(playhead>=last){stopTour();return}
  toY=positions[playhead+1]-(playhead===8?lead:0);
@@ -535,8 +561,11 @@ function plan(now,part=null){
  const first=playhead===0,ending=playhead===last-1;
  const readingTime=Math.max(6,words*60/208);
  hold=first?0:ending?4:Math.max(0,readingTime-2)*Math.max(0,Math.min(1,(remain-.55)/.42));
- if(playhead===9&&remain>.9)hold=Math.max(hold,27);
- drift=playhead===9?Math.max(0,toY-fromY-.73*innerHeight):0;
+ drift=playhead===9?Math.max(0,toY-fromY-dialogueExit*innerHeight):0;
+ if(playhead===9){
+   const full=toY-positions[9]+(dialogueLead-dialogueExit)*innerHeight;
+   hold=Math.max(readingTime-2,27)*Math.min(1,drift/Math.max(1,full));
+ }
  const anchor=playhead+1-remain;
  const from=shipLead(anchor);
  const cruise=hold>0&&((playhead>=1&&playhead<=6)||playhead>=13);
@@ -597,21 +626,52 @@ addEventListener('resize',()=>{
  layoutWidth=innerWidth;continuation=null;if(playing)plan(performance.now());
 });
 
-// Reuse the author's exact lines in the dialogue. Readers can select a quote
-// in the paragraph or let scrolling advance the exchange.
-const exchange=$('#view-9 p'),maxim=$('#view-12 p:last-child');
-exchange.innerHTML=exchange.innerHTML.replace(/“[^”]+”/g,s=>'<span class="line" tabindex="0" role="button">'+s+'</span>');
+// Each quoted passage owns its speaker and its two possible runs of print.
+// Rectangles are fractions of the original scan, measured from the top left.
+const exchange=$('#view-9 .copy'),maxim=$('#view-12 p:last-child');
+const passages=[
+ {starts:'to abate',voice:'narrator',page:22,boxes:[[.392,.284,.94,.316],[.037,.316,.256,.347]]},
+ {starts:'Do you believe',voice:'countess',page:22,boxes:[[.43,.475,.944,.507],[.034,.507,.944,.602]]},
+ {starts:'a Calumny',voice:'countess',page:23,boxes:[[.451,.245,.728,.278],[.023,.278,.931,.311]]},
+ {starts:'why did they',voice:'countess',page:23,boxes:[[.023,.311,.933,.343],[.023,.343,.46,.376]]},
+ {starts:'I know not',voice:'narrator',page:23,boxes:[[.477,.343,.769,.376]]}
+];
+exchange.innerHTML=exchange.innerHTML.replace(/“[^”]+”/g,text=>{
+ const line=passages.find(entry=>text.startsWith('“'+entry.starts));
+ return line?'<span class="line" tabindex="0" role="button" data-voice="'+line.voice+'">'+text+'</span>':text;
+});
 const speeches=Array.from(exchange.querySelectorAll('.line'));
+const lines=speeches.map(el=>passages.find(entry=>el.textContent.startsWith('“'+entry.starts)));
 const speech=document.createElement('div');speech.id='speech';speech.hidden=true;
 speech.setAttribute('aria-hidden','true');document.body.append(speech);
 let reply=-1,picked=null,dismissed=null;
+// Map the actual height of each paragraph onto the reading scroll. The
+// question and accusation share a paragraph but get separate turns.
+let cues=[];
+function measureExchange(){
+ const paragraphs=Array.from(exchange.children);
+ const start=positions[9]-innerHeight*dialogueLead;
+ const end=positions[10]-innerHeight*dialogueExit;
+ const height=exchange.offsetHeight;
+ cues=[];
+ paragraphs.forEach((paragraph,i)=>{
+   const y=paragraph.offsetTop-exchange.offsetTop;
+   const bottom=i+1<paragraphs.length?paragraphs[i+1].offsetTop-exchange.offsetTop:height;
+   const quotes=Array.from(paragraph.querySelectorAll('.line'));
+   if(!quotes.length)quotes.push(null);
+   quotes.forEach((el,j)=>{
+     const fraction=(y+(bottom-y)*j/quotes.length)/height;
+     cues.push({y:start+(end-start)*fraction,index:speeches.indexOf(el)});
+   });
+ });
+}
+measure();measureExchange();
+new ResizeObserver(measureExchange).observe(exchange);
+addEventListener('resize',measureExchange);
+function inExchange(){return flight.p>=8.645&&flight.p<9.335}
 function dialogueIndex(){
- if(flight.p<8.645||flight.p>9.335)return -1;
- const extra=Math.max(0,positions[10]-positions[9]-innerHeight);
- const offset=scrollY-positions[9];
- if(offset<extra*.17-innerHeight*.074)return 0;
- if(offset<extra*.715+innerHeight*.105)return 1;
- return offset<extra*.91+innerHeight*.224?2:3;
+ if(!inExchange())return -1;
+ return (cues.findLast(c=>c.y<=scrollY+1)||cues[0]).index;
 }
 function showLine(next){
  if(reply===next)return;
@@ -620,8 +680,8 @@ function showLine(next){
  speech.hidden=next<0;
  if(next<0){speech.textContent='';return}
  speech.textContent=speeches[next].textContent;
- speech.dataset.voice=(next===1||next===2)?'countess':'narrator';
- speech.classList.toggle('long',next===1);
+ speech.dataset.voice=lines[next].voice;
+ speech.classList.toggle('long',speech.textContent.length>80);
 }
 function dismiss(){
  picked=null;dismissed=dialogueIndex();showLine(-1);
@@ -629,17 +689,17 @@ function dismiss(){
 speeches.forEach((el,i)=>{
  el.onclick=()=>{
    if(picked&&reply===i){dismiss();return}
-   if(dialogueIndex()<0)scrollTo({top:positions[9],behavior:'instant'});
-   dismissed=null;picked={at:scrollY,until:performance.now()/1000+(i===1?11:6)};
+   if(!inExchange())scrollTo({top:cues.find(c=>c.index===i).y,behavior:'instant'});
+   dismissed=null;picked={at:scrollY,until:performance.now()/1000+(el.textContent.length>80?11:6)};
    showLine(i);
  };
  el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click()}};
 });
 addEventListener('keydown',e=>{if(e.key==='Escape')dismiss()});
-addEventListener('pointerdown',e=>{if(reply>=0&&!e.target.closest('.line,#pause,#speed,#sound'))dismiss()});
+addEventListener('click',e=>{if(reply>=0&&!e.target.closest('.line,#pause,#speed,#sound'))dismiss()});
 function dialogue(now){
  const i=dialogueIndex();
- if(i<0||dialog.open){picked=dismissed=null;showLine(-1);return}
+ if(!inExchange()||dialog.open){picked=dismissed=null;showLine(-1);return}
  if(picked){
    if(Math.abs(scrollY-picked.at)>18)picked=null;
    else if(now>=picked.until)dismiss();
@@ -1377,7 +1437,7 @@ function universe(T){
        const ink=texture((sign===-1?'22':'23')+'.jpg');
        ink.wrapS=T.ClampToEdgeWrapping;
        page.material=shader(surfaceVertex,`
-        varying vec2 st;varying vec3 N;uniform sampler2D ink;uniform float side,read,voice;
+        varying vec2 st;varying vec3 N;uniform sampler2D ink;uniform float side,read,countess;uniform vec4 runA,runB;
         float mark(vec2 pos,vec4 box){
           vec2 edge=smoothstep(box.xy-.005,box.xy+.005,pos)*(1.-smoothstep(box.zw-.005,box.zw+.005,pos));
           return edge.x*edge.y;
@@ -1393,15 +1453,11 @@ function universe(T){
          vec3 paper=mix(vec3(.24,.11,.042),vec3(1.,.87,.63),type);
          // Boxes are measured from the upper left of the two supplied scans.
          vec2 q=vec2(uv.x,1.-uv.y);
-         float narrator=side<0.?mark(q,vec4(.386,.281,.946,.315))+mark(q,vec4(.038,.315,.27,.349))+mark(q,vec4(.66,.63,.936,.667))+mark(q,vec4(.035,.667,.942,.70)):mark(q,vec4(.478,.343,.767,.378));
-         float countess=side<0.?mark(q,vec4(.43,.474,.946,.507))+mark(q,vec4(.034,.507,.949,.602)):mark(q,vec4(.26,.244,.91,.28))+mark(q,vec4(.027,.28,.936,.313));
-         float marked=voice<0.?1.:(side<0.?(voice<1.5?1.:.28):(voice>1.5?1.:.28));
-         float amber=marked*((voice<.5||voice>2.5)?1.:.35);
-         float teal=marked*((voice<0.||(voice>.5&&voice<2.5))?1.:.35);
-         paper=mix(paper,vec3(1.,.61,.085)*type,read*narrator*.92*amber);
-         paper=mix(paper,vec3(.38,.92,.96)*type,read*countess*.85*teal);
+         float activeInk=max(mark(q,runA),mark(q,runB));
+         vec3 tint=mix(vec3(1.,.61,.085),vec3(.38,.92,.96),countess);
+         paper=mix(paper,tint*type,read*activeInk*.92);
          gl_FragColor=vec4((paper+grain)*shade,1.);
-        }`,{ink,side:sign,read:0,voice:-1},{side:T.DoubleSide});facsimiles.push(page);
+        }`,{ink,side:sign,read:0,countess:0,runA:new T.Vector4(),runB:new T.Vector4()},{side:T.DoubleSide});facsimiles.push(page);
      }
    }
  }
@@ -2218,7 +2274,7 @@ function universe(T){
   // Bring the closed volume into view before unfolding it around the spine.
   const unfold=step(6.49,6.99),fold=1-unfold;
   place(book,cx+((openBook-1)*.42-.101*fold)*unit/aspect,
-    cy-unit*.122*read+(compact?.31:.93)*(1-openBook),10);
+    cy-unit*(.122*read+(compact?.035:.061)*talking)+(compact?.31:.93)*(1-openBook),10);
   size(book,p>6&&p<9.999?base*(.293+.017*read)*(.72+.28*openBook):0);
   book.rotation.set(-.55+.36*fold+.44*read+.12*py+drag.y*(1-.68*read),
     .32+.92*fold-.509*read+.18*px+drag.x*(.45-.31*read),-.112-.11*fold+.14*read+.022*Math.sin(.53*time));
@@ -2237,16 +2293,23 @@ function universe(T){
     page.scale.z=curl;
     page.rotation.y=-sign*layer*.013*Math.sin(PI*unfold);
   }
+  const line=lines[reply];
+  const who=line?.voice==='countess'?1:0;
   for(const page of facsimiles){
-    page.material.uniforms.read.value=read;
-    page.material.uniforms.voice.value=reply;
+    const u=page.material.uniforms;
+    const active=line&&line.page===(u.side.value<0?22:23);
+    u.read.value=active?read:0;
+    if(active){
+      u.countess.value=who;
+      u.runA.value.fromArray(line.boxes[0]);
+      u.runB.value.fromArray(line.boxes[1]||line.boxes[0]);
+    }
   }
   dust.rotation.y=.064*time;
-  place(ball,cx,cy+unit*(.227+.044*talking),6.45);
+  place(ball,cx,cy+unit*(.227+(compact?.044:.072)*talking),6.45);
   size(ball,6.45*k*unit*(.31-.051*talking)*dance);
   ball.rotation.set(.195+drag.y*.27+.105*py,drag.x+.22*px,0);
   dancers.rotation.y=(.48*Math.sin(time*.52)-.21)*(1-talking)-.14*talking;
-  const who=(reply===1||reply===2)?1:0;
   guests.forEach((actor,i)=>{
     const say=talking*(reply>=0&&who===i?1:0);
     actor.position.x=(i?1:-1)*(.319+.092*talking);
@@ -2257,12 +2320,17 @@ function universe(T){
   });
   if(reply>=0){
     ball.updateMatrixWorld(true);
-    const v=guests[who].localToWorld(V(0,1,0)).project(camera);
+    // The long retort would cover its source on page 22 on narrow screens.
+    const below=compact&&speech.classList.contains('long');
+    speech.classList.toggle('below',below);
+    const v=guests[who].localToWorld(V(0,below?.66:1,0)).project(camera);
     const x=w*(1+v.x)/2,y=h*(1-v.y)/2;
     const width=speech.offsetWidth;
     const center=Math.min(w-width/2-17,Math.max(width/2+15,cx*w+(x-cx*w)*.58));
     speech.style.left=center+'px';
-    speech.style.top=Math.max(y-13,speech.offsetHeight+(compact?60:76))+'px';
+    const height=speech.offsetHeight;
+    const edge=below?Math.min(h*.38,y+height+6):Math.max(y-13,height+(compact?60:76));
+    speech.style.top=edge+'px';
     speech.style.setProperty('--tip',Math.min(width-24,Math.max(12,width/2+x-center-8))+'px');
   }
   book.updateMatrixWorld(true);
