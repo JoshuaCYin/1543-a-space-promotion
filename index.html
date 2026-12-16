@@ -1783,7 +1783,7 @@ function universe(T){
    }
    const local=(x,y,d,b)=>mark(mx+x*u/aspect,my+y*u,d,b);
    const opening=[
-     mark(.452,mobile?.656:.637,3.36,-.26),
+     mark(.452,mobile?.686:.671,3.36,-.26),
      mark(mobile?.504:.552,mobile?.372:.443,mobile?5.16:4.68,-.37),
      mark(mobile?.621:.771,mobile?.134:.226,mobile?5.49:5.99,-.55),
      local(.358,.011,mobile?5.92:5.14,-.56),
@@ -2382,7 +2382,17 @@ function universe(T){
     const vanish=finalPass?smooth(12.4,12.625,at)*(1-smooth(14.16,14.60,at)):1-smooth(6.39,6.8,at);
     ship.position.copy(point);
     ship.quaternion.copy(attitude);
-    size(ship,k*(finalPass?.182:.166)*extent*vanish);
+    const cover=1-smooth(.015,.32,at);
+    size(ship,k*(finalPass?.182:.166)*extent*vanish*(1+.12*cover));
+    // Let the ship coast gently through reading pauses. Fade the offset
+    // into the route on departure, keeping the nose on the flight tangent.
+    const idle=flight.paused?0:1-smooth(.055,.23,Math.abs(at-Math.round(at)));
+    if(idle>0){
+      const span=-point.z*k*extent*idle;
+      ship.position.x+=span*.012*Math.sin(.72*time);
+      ship.position.y+=span*.010*Math.sin(1.04*time+.6);
+      ship.rotateZ(.052*idle*Math.sin(.72*time+1.1));
+    }
     ship.pulse(time,burn);
   }
   clearPlanets();
