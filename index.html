@@ -254,8 +254,31 @@ ol{columns:2}
  #notes #works-heading{margin-bottom:24px}
 }
 </style>
+<style>
+/* Loading screen: covers the page until the 3D scene (or the still images) is ready. */
+#loader{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#030712;transition:opacity .9s ease,visibility 0s linear .9s}
+.loaded #loader{opacity:0;visibility:hidden}
+html:not(.loaded) body{overflow:hidden}
+#loader svg{width:min(26vmin,150px);height:auto;overflow:visible}
+#loader .ring{fill:none;stroke:#edce99;stroke-opacity:.28;stroke-width:.6}
+#loader .sun{fill:#ffdfad;filter:drop-shadow(0 0 6px #f4b45f)}
+#loader .orbit{transform-origin:50px 50px;animation:loaderSpin 2.4s linear infinite}
+#loader .planet{fill:#edce99}
+#loader .sun{transform-origin:50px 50px;animation:loaderPulse 2.4s ease-in-out infinite}
+@keyframes loaderSpin{to{transform:rotate(360deg)}}
+@keyframes loaderPulse{50%{transform:scale(.82);opacity:.75}}
+@media (prefers-reduced-motion:reduce){#loader .orbit{animation-duration:9s}#loader .sun{animation:none}}
+</style>
 </head>
 <body>
+<div id="loader" role="status" aria-label="Loading"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="ring" cx="50" cy="50" r="34"/><circle class="sun" cx="50" cy="50" r="7"/><g class="orbit"><circle class="planet" cx="84" cy="50" r="3.2"/></g></svg></div>
+<script>(function(){
+ // Hide the loading screen when the scene is ready, when the page falls back to stills, or 12 s after the file finishes loading.
+ var root=document.documentElement,watch=new MutationObserver(function(){if(/\b(ready|still)\b/.test(root.className))done()});
+ function done(){watch.disconnect();if(!root.classList.contains('loaded'))root.classList.add('loaded')}
+ watch.observe(root,{attributes:true,attributeFilter:['class']});
+ addEventListener('load',function(){setTimeout(done,12000)});
+})();</script>
 <div id="sky" aria-hidden="true"><canvas></canvas></div>
 <div id="shade"></div>
 <div id="dragHint" aria-hidden="true">
