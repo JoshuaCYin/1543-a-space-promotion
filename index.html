@@ -271,15 +271,17 @@ html:not(.loaded) body{overflow:hidden}
 #loader .o3{animation-duration:9.5s}
 #loader .moon{transform-origin:158px 100px;animation:loaderSpin 1.4s linear infinite}
 #loader .label{position:relative;font:13px Interface,Arial,sans-serif;letter-spacing:.46em;text-transform:uppercase;color:#f4dcb0;padding-left:.46em;text-shadow:0 0 14px rgba(237,206,153,.45)}
-#loader .label .dots{position:absolute;left:100%;bottom:0;letter-spacing:.12em;margin-left:-.2em;font-size:1.25em;line-height:1}
-#loader .label i{font-style:normal;display:inline-block;animation:loaderDot 1.5s ease-in-out infinite;opacity:.15}
-#loader .label i:nth-child(2){animation-delay:.25s}
-#loader .label i:nth-child(3){animation-delay:.5s}
+#loader .label .dots{letter-spacing:.18em;margin-left:-.28em}
+#loader .label i{font-style:normal;opacity:0;animation:loaderDot1 1.6s steps(1,end) infinite}
+#loader .label i:nth-child(2){animation-name:loaderDot2}
+#loader .label i:nth-child(3){animation-name:loaderDot3}
 #loader .label::after{content:"";position:absolute;left:-30%;right:-30%;bottom:-14px;height:1px;background:linear-gradient(90deg,transparent,#edce99,transparent);background-size:50% 100%;background-repeat:no-repeat;animation:loaderSweep 2.2s ease-in-out infinite;opacity:.7}
 @keyframes loaderSpin{to{transform:rotate(360deg)}}
 @keyframes loaderPulse{50%{transform:scale(1.18);opacity:.7}}
 @keyframes loaderTwinkle{0%,100%{opacity:.15}50%{opacity:.9}}
-@keyframes loaderDot{0%,100%{opacity:.15;transform:translateY(0)}35%{opacity:1;transform:translateY(-3px)}}
+@keyframes loaderDot1{0%{opacity:0}25%{opacity:1}100%{opacity:1}}
+@keyframes loaderDot2{0%{opacity:0}50%{opacity:1}100%{opacity:1}}
+@keyframes loaderDot3{0%{opacity:0}75%{opacity:1}100%{opacity:1}}
 @keyframes loaderSweep{0%{background-position:-100% 0}100%{background-position:200% 0}}
 @media (prefers-reduced-motion:reduce){#loader .orbit,#loader .moon{animation-duration:30s}#loader .halo,#loader .stars circle,#loader .label::after{animation:none}}
 </style>
