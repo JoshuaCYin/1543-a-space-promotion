@@ -367,7 +367,7 @@ const $=s=>document.querySelector(s);
 const root=document.documentElement, dialog=$('dialog'), main=$('main');
 const phone=matchMedia('(max-aspect-ratio:1/1),(max-width:760px)');
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
-const flight={p:0,paused:motion.matches,dirty:true,x:0,y:0};
+const flight={p:0,coast:null,paused:motion.matches,dirty:true,x:0,y:0};
 const notes=[],chapters=[],views=[$('#title')];
 const pad=n=>String(n).padStart(2,'0');
 const escapeHTML=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
@@ -490,8 +490,15 @@ addEventListener('pointermove',e=>{
  if(e.pointerType==='touch')return;
  flight.x=e.clientX/innerWidth-.5;flight.y=e.clientY/innerHeight-.5;
 });
-// Native scrolling is the only timeline. The button drives it independently of
-// reduced motion and of the sound control. A reader can take over at any time.
+// Autoplay moves the page only on transitions and through the dialogue.
+// The ship can travel ahead while the reader stays on the same line.
+function shipLead(p){
+ const leg=flight.coast;
+ if(!leg||flight.paused)return 0;
+ // Let scrolling catch up gradually, even after manual takeover or reversal.
+ const x=Math.min(1,Math.abs(p-leg.anchor)/.8);
+ return leg.distance*(1-x*x*(3-2*x));
+}
 const playButton=$('#pause'),speedControl=$('#speed');
 let rate=Number(speedControl.value);
 speedControl.onchange=()=>{
@@ -500,6 +507,7 @@ speedControl.onchange=()=>{
  rate=next;
 };
 let playing=false,autoFrame=0,playhead=0,fromY=0,toY=0,started=0,hold=0,crossing=0,drift=0,continuation=null;
+let nextPart=null;
 function setMotion(reduced){
  flight.paused=reduced;flight.dirty=true;root.classList.toggle('reduced',reduced);
 }
@@ -514,7 +522,7 @@ function stopTour(remember=false){
  continuation=remember?{at:scrollY,elapsed:(performance.now()-started)*rate}:null;
  cancelAnimationFrame(autoFrame);setPlaying(false);
 }
-function plan(now){
+function plan(now,part=null){
  fromY=scrollY;
  // Begin reading the exchange as the first quote enters the viewport.
  const lead=innerHeight*.196;
@@ -523,28 +531,47 @@ function plan(now){
  toY=positions[playhead+1]-(playhead===8?lead:0);
  const frame=views[playhead],copy=frame.querySelector('.copy');
  const words=copy?copy.innerText.trim().split(/\s+/).length:0;
- const extra=Math.max(0,positions[playhead+1]-fromY-innerHeight);
  const remain=Math.min(1,(positions[playhead+1]-fromY)/innerHeight);
  const first=playhead===0,ending=playhead===last-1;
  const readingTime=Math.max(6,words*60/208);
  hold=first?0:ending?4:Math.max(0,readingTime-2)*Math.max(0,Math.min(1,(remain-.55)/.42));
  if(playhead===9&&remain>.9)hold=Math.max(hold,27);
- const space=copy?Math.max(0,copy.getBoundingClientRect().top-innerHeight*(phone.matches?.385:.17)):0;
- drift=extra+Math.min(innerHeight*.052,space*.66);
- if(playhead===9)drift=Math.max(0,toY-fromY-.73*innerHeight);
+ drift=playhead===9?Math.max(0,toY-fromY-.73*innerHeight):0;
+ const anchor=playhead+1-remain;
+ const from=shipLead(anchor);
+ const cruise=hold>0&&((playhead>=1&&playhead<=6)||playhead>=13);
+ const distance=Math.min(.17,.045+.006*hold,.32*remain);
+ flight.coast=cruise?{anchor,from,distance:from,to:Math.max(from,distance)}:null;
  crossing=(first?4.6:playhead===9?5.7:4.1)*remain;
+ // On short screens, give cut-off lines a second stationary reading stop
+ // with a brief transition, using the same total reading time.
+ nextPart=null;
+ const tail=positions[playhead+1]-innerHeight;
+ const bottom=innerHeight-(phone.matches?50:innerHeight*.12);
+ if(part)hold=part;
+ else if(copy&&playhead!==9&&tail>fromY+1&&copy.getBoundingClientRect().bottom>bottom){
+   const fraction=Math.min(.55,Math.max(.23,(tail-fromY)/copy.offsetHeight));
+   nextPart=hold*fraction;
+   hold-=nextPart;
+   if(flight.coast)flight.coast.to-=fraction*(flight.coast.to-from);
+   toY=tail;
+   crossing=.85;
+ }
  started=now;
 }
 function autoTick(now){
  if(!playing)return;
  const t=(now-started)*rate/1000;
  playButton.style.setProperty('--elapsed',Math.min(1,t/(hold+crossing))+'turn');
+ const a=hold?Math.max(0,Math.min(1,t/hold)):1;
+ const leg=flight.coast;
+ if(leg)leg.distance=leg.from+(leg.to-leg.from)*a;
  if(t>=hold+crossing){
    window.scrollTo({top:toY,behavior:'instant'});
    if(playhead===last-1||scrollY+innerHeight>=document.documentElement.scrollHeight-1){stopTour();return}
-   plan(now);
- }else{
-   const a=hold?Math.min(1,t/hold):1,b=Math.max(0,(t-hold)/crossing);
+   plan(now,nextPart);
+ }else if(t>hold||drift){
+   const b=Math.max(0,(t-hold)/crossing);
    const y=fromY+drift*a+(toY-fromY-drift)*b*b*(3-2*b);
    window.scrollTo({top:y,behavior:'instant'});
  }
@@ -2366,8 +2393,9 @@ function universe(T){
   labelSystem((p>1.84&&p<2.17)||(p>4.91&&p<5.17),geo);
   if(on&&tone)tone.frequency.setTargetAtTime(320+185*orbitView+300*vista+90*transit,audio.currentTime,.22);
   // Smooth wheel steps in time, never across the corners of a flight.
-  if(playhead===null||flight.paused||Math.abs(playhead-p)>.55)playhead=p;
-  else playhead=mix(playhead,p,1-Math.exp(-dt*24));
+  const lead=shipLead(p),target=p+lead;
+  if(playhead===null||flight.paused||Math.abs(playhead-target)>.55)playhead=target;
+  else playhead=mix(playhead,target,1-Math.exp(-dt*24));
   const at=playhead,finalPass=at>12;
   const visible=at<6.8||at>12.4&&at<14.6;
   ship.visible=visible;
@@ -2386,7 +2414,7 @@ function universe(T){
     size(ship,k*(finalPass?.182:.166)*extent*vanish*(1+.12*cover));
     // Let the ship coast gently through reading pauses. Fade the offset
     // into the route on departure, keeping the nose on the flight tangent.
-    const idle=flight.paused?0:1-smooth(.055,.23,Math.abs(at-Math.round(at)));
+    const idle=flight.paused?0:(1-smooth(.055,.23,Math.abs(at-Math.round(at))))*(1-.82*smooth(0,.026,lead));
     if(idle>0){
       const span=-point.z*k*extent*idle;
       ship.position.x+=span*.012*Math.sin(.72*time);
