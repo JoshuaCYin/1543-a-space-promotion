@@ -783,6 +783,10 @@ function spacecraft(T,glow) {
  for(let j=0;j<7;j++)plate(steel,0,.631,.09+j*.079,.56,.022,.043);
  for(let j=0;j<4;j++)plate(carbon,0,.07+j*.064,2.08,.64,.034,.025);
  plate(blue,0,-.076,2.084,.38,.03,.014);
+ // Recessed heat shield, access panels and wing inlays on the underside.
+ plate(carbon,0,-.319,.27,.86,.058,2.34);
+ for(let j=0;j<5;j++)plate(steel,0,-.351,-.63+j*.422,.71,.018,.375);
+ plate(orange,0,-.364,.17,.135,.015,2.03);
  const plumes=[];
  for(const s of [-1,1]){
   fin(carbon,[[.39,-1.77],[1.06,-.8],[2.93,1.64],[2.94,2.21],[2.48,2.08],[.6,1.25]],-.13,.13,s,.055);
@@ -791,6 +795,9 @@ function spacecraft(T,glow) {
   fin(steel,[[2.1,.81],[2.18,.93],[2.55,1.95],[2.46,1.91]],.065,.02,s,.055);
   fin(carbon,[[1.48,1.55],[2.78,2.04],[2.77,2.13],[1.5,1.74]],.03,.062,s,.055);
   fin(cream,[[2.79,1.58],[2.96,1.7],[2.96,2.21],[2.79,2.13]],-.005,.12,s,.055);
+  fin(steel,[[1.28,-.25],[2.79,1.7],[2.79,2.04],[1.33,1.43]],-.15,.022,s,.055);
+  fin(orange,[[1.4,-.11],[1.58,.109],[2.06,1.72],[1.85,1.63]],-.168,.02,s,.055);
+  fin(tile,[[2.1,.81],[2.18,.93],[2.55,1.95],[2.46,1.91]],-.168,.02,s,.055);
   const x=s*.99;
   shell(steel,[[-1.56,.03,.03],[-.84,.25,.27],[.04,.44,.41],[1.62,.44,.41],[1.96,.34,.33]],x,.13);
   shell(cream,[[-1.32,.09,.09],[-.65,.27,.27],[.12,.44,.43],[.98,.45,.435],[1.34,.405,.42]],x,.16);
@@ -1032,45 +1039,6 @@ function universe(T){
  const key=lamp(0xffdeaf,3.3,5,3,-4),rim=lamp(0x85b8ff,1.35,-3,1,1);
  const scaleFill=lamp(0xffe1b5,0,2,4,6);
  const ship=add(spacecraft(T,glow));
- const forwardAxis=V(0,0,-1),rollAxis=V(0,0,1);
- let departureTime=0,lastStop=0,wasVisible=false,travel=1;
- // Each engine leaves a short wake in the direction actually flown. Clear
- // the history on a jump or a reversal so it can't draw across a chapter.
- const wakes=[-1,1].map(sign=>{
-   const geometry=new T.BufferGeometry();
-   for(const key of ['position','color'])geometry.setAttribute(key,
-      new T.BufferAttribute(new Float32Array(96*3),3).setUsage(T.DynamicDrawUsage));
-   const path=add(new T.Line(geometry,new T.LineBasicMaterial({
-     vertexColors:true,blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.65
-   })));
-   path.frustumCulled=false;
-   return {nozzle:V(sign*.99,.12,2.79),path,history:[]};
- });
- function traceEngines(amount,unit){
-   for(const {nozzle,path,history} of wakes){
-     path.visible=false;
-     if(!amount||flight.paused){history.length=0;continue}
-     const tip=ship.localToWorld(nozzle.clone());
-     // Compare successive engine positions in the camera's projection.
-     tip.multiplyScalar(-4.7/tip.z);
-     const last=history[0];
-     if(last&&(p<last.p-.002||Math.abs(p-last.p)>.08||last.tip.distanceTo(tip)>.39*unit))
-       history.length=0;
-     history.unshift({tip,p,time});
-     while(history.length>96||time-history[history.length-1].time>.52)history.pop();
-     if(history.length<2)continue;
-     const {position,color}=path.geometry.attributes;
-     for(let j=0;j<history.length;j++){
-       const record=history[j],f=1-(time-record.time)/.52;
-       const strength=f*f*amount;
-       position.setXYZ(j,record.tip.x,record.tip.y,record.tip.z);
-       color.setXYZ(j,.096*strength,.56*strength,strength);
-     }
-     path.geometry.setDrawRange(0,history.length);
-     position.needsUpdate=color.needsUpdate=true;
-     path.visible=true;
-   }
- }
  // SCENES
  function line(points,color,opacity,parent,loop=false){
    const geometry=new T.BufferGeometry().setFromPoints(points);
@@ -1800,69 +1768,163 @@ function universe(T){
    return mix(values[i],values[Math.min(i+1,values.length-1)],smooth(0,1,p-i));
  }
  const shade=$('#shade');
- // Angular travel accumulated while the reader remains at an orrery.
- const laps=[0,0];
- // A cubic carries a value and its two endpoint velocities without a
- // stop at the boundary. Time is measured in scroll sections.
- function bridge(a,b,start,end,v){
-   return mix(a,b,v*v*(3-2*v))+v*(1-v)*((1-v)*start-v*end);
- }
- // Waypoints give scroll position, x, y and scale. At the joins, use the
- // exact velocities from the orbit so the dive starts and ends tangentially.
- function orbitJoin(t,rx,ry,r,angle,speed){
-   const c=Math.cos(angle),s=Math.sin(angle);
-   return [t,rx*c,ry*s,r,[-rx*s*speed,ry*c*speed,0]];
- }
- const plunge=[
-   orbitJoin(3,.347,.205,.023,3.893,.86/.56),
-   [3.17,-.156,-.282,.025],
-   [3.36,.091,-.325,.023],
-   [3.51,.235,-.237,.021],
-   [3.62,.19,-.144,.018],
-   [3.74,-.019,-.074,.014],
-   [3.83,-.194,.011,.019],
-   [3.915,-.318,.185,.03],
-   orbitJoin(4,.417,.417,.028,2.254,-.94/.54)
- ];
- function pass(t,points=plunge){
-   let j=0;
-   while(j<points.length-2&&t>points[j+1][0])j++;
-   const a=points[Math.max(0,j-1)],b=points[j],c=points[j+1],d=points[Math.min(j+2,points.length-1)];
-   const width=c[0]-b[0],v=clamp((t-b[0])/width);
-   function sample(i){
-     const m=width*(b[4]?b[4][i-1]:(c[i]-a[i])/(c[0]-a[0]));
-     const n=width*(c[4]?c[4][i-1]:(d[i]-b[i])/(d[0]-b[0]));
-     return bridge(b[i],c[i],m,n,v);
+ // The scroll position is a playhead. Rewinding always retraces the same
+ // maneuver, including attitude, rather than commanding a U-turn.
+ let outbound,homebound,playhead=null;
+ function plotFlights(){
+   passes.clear();
+   const mobile=compact;
+   const u=mobile?Math.min(.384,aspect*.91):Math.min(1,aspect*.615);
+   const mx=mobile?.5:.722,my=mobile?.229:.5;
+   // Convert blocking marks to three-dimensional camera coordinates once
+   // on resize. Depth is real: the orbital plane passes through z = -10.
+   function mark(x,y,depth,bank){
+     return {point:V((x-.5)*aspect*k*depth,(.5-y)*k*depth,-depth),bank};
    }
-   return [sample(1),sample(2),sample(3)];
+   const local=(x,y,d,b)=>mark(mx+x*u/aspect,my+y*u,d,b);
+   const opening=[
+     mark(.452,mobile?.656:.637,3.36,-.26),
+     mark(mobile?.504:.552,mobile?.372:.443,mobile?5.16:4.68,-.37),
+     mark(mobile?.621:.771,mobile?.134:.226,mobile?5.49:5.99,-.55),
+     local(.358,.011,mobile?5.92:5.14,-.56),
+     local(.212,.337,mobile?6.05:4.72,-.38),
+     local(-.196,.319,mobile?5.85:5.31,-.30),            // Welcome Aboard
+     local(-.347,.108,5.89,-.38),
+     local(-.303,-.157,6.84,-.47),
+     local(.004,-.288,8.19,-.48),
+     local(.317,-.197,9.91,-.49),
+     local(.361,-.036,11.65,-.43),           // outer planets
+     local(.143,.179,12.59,-.28),
+     local(-.194,.192,11.53,-.31),
+     local(-.343,.026,8.32,-.46),
+     local(-.298,-.174,6.48,-.39),
+     local(-.135,-.289,5.72,-.22),          // medieval Earth
+     local(.132,-.253,6.23,-.35),
+     local(.36,-.167,7.18,-.54),
+     local(.228,-.033,7.42,-.27),
+     local(-.074,.062,6.83,.13),            // across the Inferno
+     local(-.317,.2,5.97,.41),
+     local(-.269,.339,5.31,.55),
+     local(.026,.339,5.25,.41),
+     local(.307,.208,7.66,.32),
+     local(.341,-.105,9.80,.42),
+     local(.034,-.235,11.71,.32),           // around the Sun
+     local(-.284,-.131,12.34,.29),
+     local(-.362,.183,10.51,.44),
+     local(-.162,.288,7.41,.35),
+     local(.106,.342,5.50,.27),
+     local(.302,.283,5.84,.46),
+     local(.343,.023,6.44,.41),
+     local(.233,-.128,7.63,.29),
+     local(-.091,-.196,11.13,.21),
+     local(-.235,-.300,18.18,.14)
+   ];
+   // Approach the reader nose first. Swing past the camera, climb back
+   // into the wide shot and accelerate toward the distant dawn.
+   const finale=[
+     local(-.159,.08,10.21,-.09),
+     local(-.193,-.033,7.16,-.16),
+     local(-.203,-.100,4.98,-.23),
+     local(-.165,-.172,3.54,-.31),
+     local(.125,-.215,2.93,-.47),
+     mark(mobile?.814:.877,mobile?.213:.465,3.22,-.49),
+     mark(mobile?.78:.697,mobile?.391:.792,3.61,-.43),
+     mark(mobile?.359:.296,mobile?.66:.732,3.93,-.29),
+     mark(.411,.539,4.96,-.23),
+     mark(.552,.462,6.01,-.22),
+     mark(.556,.59,7.19,-.16),
+     mark(.5,.723,9.87,-.12)
+   ];
+   function spline(nodes,start,interval){
+     // Uniform cubic B-spline with phantom end points. Its first two
+     // derivatives are continuous even at chapter boundaries.
+     const extend=(a,b)=>({point:a.point.clone().multiplyScalar(2).sub(b.point),bank:a.bank});
+     const n=nodes.length-1;
+     const data=[extend(nodes[0],nodes[1]),...nodes,extend(nodes[n],nodes[n-1])];
+     function pose(at){
+       const i=Math.min(n-1,Math.floor(at)),a=at-i,b=1-a;
+       const weights=[b*b*b/6,(4-6*a*a+3*a*a*a)/6,(4-6*b*b+3*b*b*b)/6,a*a*a/6];
+       const slopes=[-.5*b*b,1.5*a*a-2*a,2*b-1.5*b*b,.5*a*a];
+       const point=V(),forward=V();
+       let bank=0;
+       for(let j=0;j<4;j++){
+         const node=data[i+j];
+         point.addScaledVector(node.point,weights[j]);
+         forward.addScaledVector(node.point,slopes[j]);
+         bank+=node.bank*weights[j];
+       }
+       forward.normalize();
+       // Roll is an authored bank about the true tangent. Keep the wings
+       // referenced to the horizon even when flying toward the camera.
+       const right=V().crossVectors(forward,V(0,1,0)).normalize();
+       const up=V().crossVectors(right,forward);
+       const attitude=new T.Quaternion().setFromRotationMatrix(
+         new T.Matrix4().makeBasis(right,up,forward.clone().negate()));
+       attitude.multiply(new T.Quaternion().setFromAxisAngle(V(0,0,1),bank));
+       return {point,attitude};
+     }
+     // Spread tight bends over more scroll distance. Integrate each small
+     // turn along with its travel, then smooth that clock over nearby knots.
+     // Bake the inverse on resize so pose depends only on scroll position.
+     const samples=n*36,clock=[0],times=[];
+     let prev=pose(0);
+     for(let i=1;i<=samples;i++){
+       const curr=pose(i*n/samples);
+       const cost=.009+prev.point.distanceTo(curr.point)*.09+
+         prev.attitude.angleTo(curr.attitude);
+       clock.push(clock[i-1]+cost);
+       prev=curr;
+     }
+     const total=clock[samples];
+     let j=0;
+     for(let i=0;i<=samples;i++){
+       let target=0;
+       for(let offset=-54;offset<=54;offset++){
+         const m=i+offset;
+         target+=m<0?-clock[-m]:m>samples?2*total-clock[2*samples-m]:clock[m];
+       }
+       target/=109;
+       while(j<samples-1&&clock[j+1]<target)j++;
+       times.push((j+clamp((target-clock[j])/(clock[j+1]-clock[j])))/36);
+     }
+     return t=>{
+       const s=clamp((t-start)/(interval*n))*samples;
+       const i=Math.min(samples-1,Math.floor(s));
+       return pose(mix(times[i],times[i+1],s-i));
+     };
+   }
+   outbound=spline(opening,0,.2);
+   homebound=spline(finale,12.4,.2);
  }
- function shipRoute(t){
-   if(t>=3&&t<4)return pass(t);
-   const first=t<3,mid=first?2:5,sign=first?1:-1;
-   const entry=first?2.265:2.254,exit=first?3.893:.818;
-   const target=(first?2.72:1.44)+laps[first?0:1];
-   // Extra travel during reading always feeds into the next turn in
-   // the same direction. Shortest-angle interpolation can reverse the ship.
-   const forward=delta=>((delta-.32)%TAU+TAU)%TAU+.32;
-   const entering=forward(sign*(target-entry)),leaving=forward(sign*(exit-target));
-   const vOrbit=TAU/.9;
-   const join=(a,b)=>2*a*b/(a+b);
-   const vin=join(entering/.54,vOrbit),vout=join(leaving/.56,vOrbit);
-   const a=clamp((t-mid+1)/.54),b=clamp((t-mid+.46)/.9),c=clamp((t-mid-.44)/.56);
-   // Match the entry and exit velocities only near the two joins.
-   // The middle stays independent of winding count while a reader lingers.
-   const ramp=.236;
-   const arc=b<ramp?bridge(0,ramp*TAU,ramp*.9*vin,ramp*TAU,b/ramp):
-     b>1-ramp?TAU-bridge(0,ramp*TAU,ramp*.9*vout,ramp*TAU,(1-b)/ramp):TAU*b;
-   const distance=bridge(0,entering,first?.12:.94,.54*vin,a)
-     +arc+bridge(0,leaving,.56*vout,first?.86:.53,c);
-   const angle=entry+sign*distance;
-   const enter=smooth(0,1,a),leave=smooth(0,1,c);
-   const rx=mix(mix(first?.337:.417,.351,enter),first?.347:.346,leave);
-   const ry=mix(mix(first?.34:.417,first?.316:.36,first?enter:smooth(4.28,4.54,t)),first?.205:.343,leave);
-   const scale=mix(mix(first?.027:.028,.024+.006*Math.sin(angle),enter),first?.023:.029,leave)
-      -(first?.009:.002)*Math.sin(PI*enter);
-   return [rx*Math.cos(angle),ry*Math.sin(angle),scale];
+ // A reader can rotate a planet directly into the route. During an
+ // overlap, preserve which object passed in front. Moving along the
+ // camera ray and scaling equally keeps every projected vertex fixed.
+ const passes=new Map();
+ function clearPlanets(){
+   if(!ship.visible||!orrery.visible){passes.clear();return}
+   const range=ship.position.length(),ray=ship.position.clone().normalize();
+   const spread=3.8*ship.scale.x/range,denom=1-spread*spread;
+   let near=0,far=Infinity,beyond=0;
+   function avoid(body,padding){
+     if(!body.visible){passes.delete(body);return}
+     const center=body.getWorldPosition(V()),r=body.getWorldScale(V()).x*padding;
+     // Intersect the ray with the planet plus the hull radius at depth t.
+     const b=center.dot(ray)+r*spread;
+     const disc=b*b-denom*(center.lengthSq()-r*r);
+     if(disc<=0||b<=0){passes.delete(body);return}
+     const half=Math.sqrt(disc),entry=(b-half)/denom,exit=(b+half)/denom;
+     beyond=Math.max(beyond,exit);
+     const behind=passes.get(body)??(range>b/denom);
+     passes.set(body,behind);
+     if(behind)near=Math.max(near,exit);
+     else far=Math.min(far,entry);
+   }
+   avoid(earth,1.018);
+   bodies.forEach((body,i)=>avoid(body,i===6?2.18:1));
+   // If two projected bodies close the gap, pass behind both.
+   const depth=near>far?beyond:Math.max(near,Math.min(far,range));
+   ship.position.multiplyScalar(depth/range);
+   ship.scale.multiplyScalar(depth/range);
  }
  const dragHint=$('#dragHint');
  let discovered=false,priorVision=-1;
@@ -1916,6 +1978,7 @@ function universe(T){
  function resize(){
   w=innerWidth;h=innerHeight;aspect=w/h;compact=phone.matches;
   camera.aspect=aspect;camera.updateProjectionMatrix();
+  plotFlights();
   renderer.setPixelRatio(Math.min(devicePixelRatio,2,Math.sqrt(4200000/(w*h))));
   renderer.setSize(w,h,false);
   for(const m of [sky,glitter,dawn])m.material.uniforms.ratio.value=aspect;
@@ -1956,7 +2019,6 @@ function universe(T){
   const unit=compact?Math.min(.384,aspect*.91):Math.min(1,aspect*.615);
   const vision=step(11.55,11.995)*(1-step(12.37,12.865));
   const approach=vision*(.77+.23*flight.reveal);
-  const mag=aspect<1?aspect:1;
   const u=sky.material.uniforms;
   u.pan.value.set(.008*px+.018*Math.sin(p*.68),-.009*py-.016*p+.179*vision);u.dim.value=.93-.47*step(.2,1.4)+full*.49+.39*vision;
   const g=glitter.material.uniforms;g.shift.value.set(px*.04+.08*Math.sin(p*.6),-py*.04+.12*Math.sin(p*.4));g.tick.value=time;
@@ -2303,125 +2365,27 @@ function universe(T){
 
   labelSystem((p>1.84&&p<2.17)||(p>4.91&&p<5.17),geo);
   if(on&&tone)tone.frequency.setTargetAtTime(320+185*orbitView+300*vista+90*transit,audio.currentTime,.22);
-  // Keep the first departure independent of load speed. Scrolling early
-  // carries the ship through the climb instead of restarting it.
-  if(root.classList.contains('ready')&&!flight.paused)departureTime+=dt;
-  const climb=flight.paused?1:smooth(.32,4.65,departureTime);
-  const liftOff=1-(1-climb)*(1-step(0,.43));
-  const thrust=(1-step(.055,.62))*(.22+.74*Math.sin(PI*Math.sqrt(liftOff)));
-  const landing=step(13,14),inbound=step(0,1);
-  const ignition=step(14.008,14.122)*(1-step(14.3,14.45));
-  const launch=step(14.105,14.455);
-  const arrive=step(12.29,12.92);
-  const present=(1-step(6.37,6.88)+arrive)*(1-launch)**1.37;
-  const shot=1-inbound+landing;
-  const orbitIndex=p<3.5?0:1,offset=Math.abs(p-(orbitIndex?5:2));
-  if(!flight.paused)laps[orbitIndex]+=(orbitIndex?-1:1)*dt*(1-smooth(.095,.215,offset))*.247;
-
-  // Use one continuous projected path for both placement and steering.
-  const orbitPoint=t=>{
-    const [x,y,r]=shipRoute(t);
-    return [t,cx+x*unit/aspect,cy+y*unit,r*unit];
-  };
-  const joinPoint=(t,direction)=>{
-    const edge=orbitPoint(t),dt=.0001*direction,next=orbitPoint(t+dt);
-    edge.push([1,2,3].map(i=>(next[i]-edge[i])/dt));
-    return edge;
-  };
-  let leg;
-  if(p<1.12){
-    const x=mix(compact?.361:.305,compact?.465:.448,liftOff);
-    const y=mix(compact?.751:.743,compact?.553:.542,liftOff);
-    const s=(mag+(compact?.152:0))*mix(.061,.043,liftOff);
-    const entry=joinPoint(1,1);
-    leg=[[0,x,y,s],
-      [.31,compact?.716:.682,compact?.267:.375,.029*unit],
-      [.52,compact?.839:.888,compact?.29:.481,.018*unit],
-      [.73,compact?.693:.84,compact?.374:.751,.022*unit],
-      [.895,entry[1]+.077*unit/aspect,entry[2]+.035*unit,.027*unit],
-      entry];
-  }else if(p>5.88&&p<7){
-    leg=[joinPoint(6,-1),
-      [6.32,cx+.337*unit/aspect,cy+.074*unit,.026*unit],
-      [6.88,cx+.43*unit/aspect,cy-.43*unit,.012*unit]];
-  }else if(p>12){
-    const r=mag+(compact?.152:0);
-    leg=[[12.29,compact?.045:.486,compact?.32:.84,.015*unit],
-      [12.68,compact?.186:.556,compact?.188:.654,.022*unit],
-      [13,compact?.38:.642,compact?.286:.767,.029*unit],
-      [13.36,compact?.627:.62,compact?.319:.815,.039*unit],
-      [13.68,compact?.514:.459,compact?.56:.712,.05*r],
-      [13.86,compact?.392:.414,compact?.591:.61,.06*r],
-      [14,.44,.538,.064*r],
-      [14.105,.49,.49,.062*r],
-      [14.26,.576,.509,.042*r],
-      [14.455,.5,.718,.015*r]];
+  // Smooth wheel steps in time, never across the corners of a flight.
+  if(playhead===null||flight.paused||Math.abs(playhead-p)>.55)playhead=p;
+  else playhead=mix(playhead,p,1-Math.exp(-dt*24));
+  const at=playhead,finalPass=at>12;
+  const visible=at<6.8||at>12.4&&at<14.6;
+  ship.visible=visible;
+  if(visible){
+    const {point,attitude}=(finalPass?homebound:outbound)(at);
+    const burn=finalPass?
+      .85*smooth(12.4,12.57,at)*(1-smooth(12.6,13.02,at))+
+      smooth(14.01,14.14,at)*(1-smooth(14.37,14.57,at)):
+      .16+.83*smooth(.01,.16,at)*(1-smooth(.21,.65,at))+.42*smooth(3.58,3.86,at)*(1-smooth(3.86,4.3,at));
+    const close=finalPass?smooth(13.16,13.94,at):1-smooth(.04,.69,at);
+    const extent=mix(unit,compact?Math.min(.83,aspect*1.28):1,close);
+    const vanish=finalPass?smooth(12.4,12.625,at)*(1-smooth(14.16,14.60,at)):1-smooth(6.39,6.8,at);
+    ship.position.copy(point);
+    ship.quaternion.copy(attitude);
+    size(ship,k*(finalPass?.182:.166)*extent*vanish);
+    ship.pulse(time,burn);
   }
-  function routeAt(t){
-    if(t>=1&&t<=6)return orbitPoint(t).slice(1);
-    return leg?pass(t,leg):[cx,cy,0];
-  }
-  const [screenX,screenY,scaleAtPoint]=routeAt(p);
-  const apparent=present*scaleAtPoint;
-  // Keep the hull and exhaust entirely on the camera side of the nearest
-  // occupied bounding sphere. Recompute the limit as each model grows or moves.
-  let depth=mix(4.6-1.21*transit,2.91,shot);
-  const ray=V((screenX-.5)*k*aspect,(.5-screenY)*k,-1);
-  const radialFactor=ray.length()+k*apparent*6;
-  function clearBody(obj,extent=1){
-    if(!obj.visible)return;
-    const nearest=obj.getWorldPosition(V()).length()-extent*obj.getWorldScale(V()).x;
-    depth=Math.min(depth,.948*nearest/radialFactor);
-  }
-  if(present>0){
-    clearBody(earth,1.025);clearBody(moon);
-    if(orrery.visible){
-      // Reserve the entire swept volume, including Saturn's rings, instead
-      // of changing the flight path when a planet is dragged forwards.
-      let reach=0;
-      bodies.forEach((obj,i)=>{
-        if(obj.visible)reach=Math.max(reach,obj.position.length()+obj.scale.x*(i===6?2.2:1));
-      });
-      depth=Math.min(depth,.948*(orrery.position.length()-reach*orrery.scale.x)/radialFactor);
-    }
-  }
-  place(ship,screenX,screenY,Math.max(.26,depth));
-  size(ship,k*-ship.position.z*apparent);
-  // The nose points down local -Z. Add a component along the camera ray
-  // to give the flight depth without changing the projected bearing.
-  if(ship.visible){
-    const span=.026;
-    const tangent=(t)=>{
-      const a=routeAt(t-span),b=routeAt(t+span);
-      return V((b[0]-a[0])*aspect,a[1]-b[1],0).normalize();
-    };
-    const delta=p-lastStop;
-    const jumpCut=Math.abs(delta)>.42||!wasVisible||flight.paused;
-    if(jumpCut||p===0)travel=1;
-    else if(Math.abs(delta)>.00008)travel=Math.sign(delta);
-    else if(offset<.2)travel=1;
-    // Anticipate the next few frames without turning early on a fast jump.
-    const look=p+Math.max(-.017,Math.min(.017,delta*.035/Math.max(dt,.008)));
-    const here=tangent(look),behind=tangent(look-span),ahead=tangent(look+span);
-    if(p<.24&&liftOff<1){
-      const ascent=V((compact?.104:.143)*aspect,compact?.198:.201,0).normalize();
-      here.lerp(ascent,(1-step(.01,.24))*(1-smooth(.55,1,liftOff))).normalize();
-    }
-    const bend=behind.cross(ahead).z;
-    const bank=travel*(.49*Math.tanh(bend*2.6)-.26*(1-step(.015,.32))-.14*landing);
-    const bearing=here.multiplyScalar(travel*mix(1.48,.93,shot)).add(ray).normalize();
-    const aim=new T.Quaternion().setFromUnitVectors(forwardAxis,bearing);
-    aim.multiply(new T.Quaternion().setFromAxisAngle(rollAxis,bank));
-    if(jumpCut)ship.quaternion.copy(aim);
-    else {
-      // Bound the turn rate when a reader reverses a wheel or trackpad.
-      const angle=ship.quaternion.angleTo(aim);
-      ship.quaternion.rotateTowards(aim,Math.min(8*dt,angle*(1-Math.exp(-dt*19))));
-    }
-  }
-  lastStop=p;wasVisible=ship.visible;
-  ship.pulse(time,thrust+ignition+.48*step(3.76,3.856)*(1-step(3.91,4.06)));
-  traceEngines(present*(travel>0?1:0),unit);
+  clearPlanets();
   renderer.render(scene,camera);
   if(day.image&&cloud.image&&night.image&&stars.image)root.classList.add('ready');
  }
